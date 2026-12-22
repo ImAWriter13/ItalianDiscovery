@@ -11,7 +11,7 @@ import java.util.UUID
 object DiscoveryApi {
     private const val BASE = "https://default.any-any.prd.api.discoveryplus.com"
     private val mapper = ObjectMapper()
-    private const val PLAYBACK_TEMPLATE = """{"appBundle":"dplus","advertisingInfo":{"adBlockerDetection":false},"consumptionType":"streaming","deviceInfo":{"deviceId":"","browser":{"name":"Firefox","version":"162.0"},"make":"desktop","model":"desktop","os":{"name":"Linux","version":"0.0.0"},"platform":"WEB","deviceType":"web","player":{"sdk":{"name":"Beam Player Desktop","version":"22.2.1"},"mediaEngine":{"name":"GLUON_BROWSER","version":"12.1.0","labsConfigVersion":"playback_engine_gluon@web-1.3.0,playback_engine_gluon_disable_network_request_event@1.0.0,playback_engine_gluon_segment_download_during_drminit@1.0.0,playback_engine_gluon_abr_protocol_hybrid@1.0.0,playback_engine_gluon_initial_track_selection@1.0.0,playback_engine_gluon_disable_video_element_dom_check@1.0.0,playback_engine_gluon_cmcd@cmcd-1.0.0,"},"playerView":{"height":1200,"width":1920}}},"editId":"","capabilities":{"manifests":{"formats":{"dash":{}}},"codecs":{"audio":{"decoders":[{"codec":"aac","profiles":["lc","hev","hev2"]}]},"video":{"decoders":[{"codec":"h264","profiles":["high","main","baseline"],"maxLevel":"5.2","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}},{"codec":"h265","profiles":["main10","main"],"maxLevel":"5.2","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}},{"codec":"av1","profiles":["main"],"maxLevel":"5.2","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}},{"codec":"vp9","profiles":["profile0","profile2"],"maxLevel":"5.1","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}}],"hdrFormats":[]}},"contentProtection":{"contentDecryptionModules":[{"drmKeySystem":"clearkey"},{"drmKeySystem":"widevine","maxSecurityLevel":"l3"}]},"devicePlatform":{"memory":{"allocatedMemory":0,"freeAvailableMemory":1.7976931348623157e+308},"network":{"capabilities":{"protocols":{"http":{"byteRangeRequests":true}}},"lastKnownStatus":{"networkTransportType":"unknown"}},"videoSink":{"capabilities":{"colorGamuts":["standard"],"hdrFormats":[]},"lastKnownStatus":{"height":1200,"width":1920}}}},"gdpr":false,"firstPlay":false,"playbackSessionId":"","applicationSessionId":"","userPreferences":{"videoQuality":"best","uiLanguage":"it-IT"},"features":["mlp"],"playbackContext":"watch"}"""
+    private const val PLAYBACK_TEMPLATE = """{"appBundle":"dplus","advertisingInfo":{"adBlockerDetection":false,"debug":{},"device":{},"server":{"deviceId":"","isLimitedAdTracking":1},"ssaiProvider":{"version":"2.3.0"}},"consumptionType":"streaming","deviceInfo":{"deviceId":"","browser":{"name":"Firefox","version":"162.0"},"make":"desktop","model":"desktop","os":{"name":"Linux","version":"0.0.0"},"platform":"WEB","deviceType":"web","player":{"sdk":{"name":"Beam Player Desktop","version":"22.2.1"},"mediaEngine":{"name":"GLUON_BROWSER","version":"12.1.0","labsConfigVersion":"playback_engine_gluon@web-1.3.0,playback_engine_gluon_disable_network_request_event@1.0.0,playback_engine_gluon_segment_download_during_drminit@1.0.0,playback_engine_gluon_abr_protocol_hybrid@1.0.0,playback_engine_gluon_initial_track_selection@1.0.0,playback_engine_gluon_disable_video_element_dom_check@1.0.0,playback_engine_gluon_cmcd@cmcd-1.0.0,"},"playerView":{"height":1200,"width":1920}}},"editId":"","capabilities":{"manifests":{"formats":{"dash":{}}},"codecs":{"audio":{"decoders":[{"codec":"aac","profiles":["lc","hev","hev2"]}]},"video":{"decoders":[{"codec":"h264","profiles":["high","main","baseline"],"maxLevel":"5.2","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}},{"codec":"h265","profiles":["main10","main"],"maxLevel":"5.2","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}},{"codec":"av1","profiles":["main"],"maxLevel":"5.2","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}},{"codec":"vp9","profiles":["profile0","profile2"],"maxLevel":"5.1","levelConstraints":{"width":{"min":0,"max":1920},"height":{"min":0,"max":630},"framerate":{"min":0,"max":60}}}],"hdrFormats":[]}},"contentProtection":{"contentDecryptionModules":[{"drmKeySystem":"clearkey"},{"drmKeySystem":"widevine","maxSecurityLevel":"l3"}]},"devicePlatform":{"memory":{"allocatedMemory":0,"freeAvailableMemory":1.7976931348623157e+308},"network":{"capabilities":{"protocols":{"http":{"byteRangeRequests":true}}},"lastKnownStatus":{"networkTransportType":"unknown"}},"videoSink":{"capabilities":{"colorGamuts":["standard"],"hdrFormats":[]},"lastKnownStatus":{"height":1200,"width":1920}}}},"gdpr":false,"firstPlay":false,"playbackSessionId":"","applicationSessionId":"","userPreferences":{"videoQuality":"best","uiLanguage":"it-IT"},"features":["mlp"],"playbackContext":"watch"}"""
     private val deviceId = UUID.randomUUID().toString()
     private var token: String? = null
     private var sessionState: String? = null
@@ -32,7 +32,6 @@ object DiscoveryApi {
                 .ifBlank { throw ErrorLoadingException("discovery+: token non ottenuto (HTTP ${res.code})") }
         }.also { token = it }
         val auth = baseHeaders() + ("Cookie" to "st=$t")
-        // Il sito fa il "bootstrap" della sessione e poi rimanda indietro questo header
         val state = sessionState ?: app.post(
             "$BASE/session-context/headwaiter/v1/bootstrap",
             headers = auth,
@@ -53,7 +52,6 @@ object DiscoveryApi {
         return Cms(mapper.readTree(res.text))
     }
 
-    /** Tutte le pagine di una collezione: il server ne dà poche per volta. */
     suspend fun allPages(id: String, query: String): List<Cms> {
         val pages = mutableListOf<Cms>()
         var number = 1
@@ -68,7 +66,6 @@ object DiscoveryApi {
 
     suspend fun playback(editId: String): Pair<String, String> {
         val session = UUID.randomUUID().toString()
-        // Stessa richiesta del player web, cambiano solo gli identificativi
         val request = mapper.readTree(PLAYBACK_TEMPLATE) as ObjectNode
         request.put("editId", editId)
         request.put("playbackSessionId", session)
