@@ -78,7 +78,8 @@ object DiscoveryApi {
             requestBody = body.toRequestBody("application/json".toMediaTypeOrNull()),
         )
         val json = mapper.readTree(res.text)
-        val manifest = json.path("manifest").path("url").asText("")
+        val manifest = json.path("fallback").path("manifest").path("url").asText("")
+            .ifBlank { json.path("manifest").path("url").asText("") }
         val license = json.path("drm").path("schemes").path("widevine").path("licenseUrl").asText("")
         if (manifest.isBlank() || license.isBlank()) {
             throw ErrorLoadingException("(HTTP ${res.code}): subscription needed? playbackInfo: ${res.text.take(300)}")
