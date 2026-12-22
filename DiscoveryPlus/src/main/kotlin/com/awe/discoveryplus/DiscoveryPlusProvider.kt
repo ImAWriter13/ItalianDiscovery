@@ -104,6 +104,7 @@ class DiscoveryPlusProvider : MainAPI() {
             }
             return newTvSeriesLoadResponse(show.attr("name") ?: "discovery+", url, TvType.TvSeries, episodes) {
                 posterUrl = cms.image(show, "poster-with-logo", "default")
+                backgroundPosterUrl = cms.image(show, "default", "default-wide")
                 plot = show.attr("longDescription")
             }
         }
@@ -115,6 +116,7 @@ class DiscoveryPlusProvider : MainAPI() {
         val edit = cms.rel(video, "edit")?.path("id")?.asText() ?: throw ErrorLoadingException("Video non riproducibile")
         return newMovieLoadResponse(video.attr("name") ?: "discovery+", url, TvType.Movie, "$mainUrl/edit/$edit") {
             posterUrl = cms.image(video, "default")
+            backgroundPosterUrl = cms.image(video, "default", "default-wide")
             plot = video.attr("longDescription")
         }
     }
