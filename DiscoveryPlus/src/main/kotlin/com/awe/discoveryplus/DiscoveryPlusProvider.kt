@@ -64,10 +64,11 @@ class DiscoveryPlusProvider : MainAPI() {
     override suspend fun search(query: String): List<SearchResponse> {
         val q = URLEncoder.encode(query, "UTF-8")
         val cms = DiscoveryApi.cms("routes/search/result", "&contentFilter[query]=$q")
-        return cms.all("collection")
-            .filter { it.attr("alias") == "search-results-rail" }
-            .flatMap { cms.items(it) }
-            .mapNotNull { toResult(cms, it) }
+        val rail = cms.all("collection").firstOrNull { it.attr("alias") == "search-results-rail" }
+            ?: return emptyList()
+        return DiscoveryApi.allPages(rail.path("id").asText(), "&pf[query]=$q")
+            .flatMap { page -> page.items(page.root.path("data")).mapNotNull { toResult(page, it) } }
+            .distinctBy { it.url }
     }
 
     override suspend fun load(url: String): LoadResponse {
@@ -90,8 +91,7 @@ class DiscoveryPlusProvider : MainAPI() {
             val seasons = component.path("filters").flatMap { it.path("options") }.map { it.path("parameter").asText() }
             val episodes = mutableListOf<Episode>()
             for (season in seasons) {
-                val page = DiscoveryApi.cms("collections/${tabs.path("id").asText()}", "&$showParam&$season")
-                page.items(page.root.path("data")).mapNotNull { page.rel(it, "video") }.forEach { video ->
+                for (page in DiscoveryApi.allPages(tabs.path("id").asText(), "&$showParam&$season")) page.items(page.root.path("data")).mapNotNull { page.rel(it, "video") }.forEach { video ->
                     val edit = page.rel(video, "edit")?.path("id")?.asText() ?: return@forEach
                     episodes.add(newEpisode("$mainUrl/edit/$edit") {
                         name = video.attr("name")
